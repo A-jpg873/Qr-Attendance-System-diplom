@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="kk" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>Студент панелі - QR Attendance</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    
+    <style>
+        :root {
+            --primary-color: #4f46e5;
+            --secondary-color: #10b981;
+            --bg-primary: #ffffff;
+            --bg-secondary: #f3f4f6;
+            --card-bg: #ffffff;
+            --text-primary: #111827;
+            --text-secondary: #6b7280;
+            --text-muted: #9ca3af;
+            --border-color: #e5e7eb;
+            --shadow-primary: 0 10px 25px -3px rgba(79, 70, 229, 0.2);
+            --gradient-secondary: linear-gradient(135deg, #4f46e5, #10b981);
+            --header-height: 70px;
+            --transition: all 0.3s ease;
+        }
+        [data-theme="dark"] {
+            --bg-primary: #111827;
+            --bg-secondary: #1f2937;
+            --card-bg: #1f2937;
+            --text-primary: #f9fafb;
+            --text-secondary: #9ca3af;
+            --border-color: #374151;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background-color: var(--bg-primary); color: var(--text-primary); line-height: 1.5; min-height: 100vh; transition: var(--transition); }
+        .container { max-width: 1280px; margin: 0 auto; padding: 0 24px; width: 100%; }
+        
+        .navbar { background-color: var(--bg-primary); border-bottom: 1px solid var(--border-color); position: sticky; top: 0; z-index: 200; backdrop-filter: blur(10px); }
+        .nav-content { display: flex; justify-content: space-between; align-items: center; height: var(--header-height); gap: 16px; }
+        .logo { display: flex; align-items: center; gap: 8px; font-size: 1.3rem; font-weight: 700; text-decoration: none; flex-shrink: 0; }
+        .logo-icon { width: 40px; height: 40px; background: var(--gradient-secondary); border-radius: 8px; display: flex; align-items: center; justify-content: center; transform: rotate(3deg); box-shadow: var(--shadow-primary); }
+        .logo-icon i { font-size: 22px; color: white; transform: rotate(-3deg); }
+        .logo span { background: var(--gradient-secondary); -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 800; }
+        .nav-menu { display: flex; align-items: center; gap: 8px; flex: 1; justify-content: center; }
+        .nav-menu a { color: var(--text-primary); text-decoration: none; font-weight: 500; font-size: 0.95rem; padding: 8px 16px; border-radius: 40px; display: flex; align-items: center; gap: 8px; transition: var(--transition); }
+        .nav-menu a:hover { background-color: var(--bg-secondary); color: var(--primary-color); }
+        .nav-menu a.active { background: var(--gradient-secondary); color: white; box-shadow: var(--shadow-primary); }
+        .nav-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+        .language-selector { display: flex; gap: 4px; background-color: var(--bg-secondary); padding: 4px; border-radius: 40px; border: 1px solid var(--border-color); }
+        .lang-btn { padding: 6px 12px; border: none; background: none; color: var(--text-secondary); cursor: pointer; border-radius: 30px; font-weight: 600; font-size: 0.75rem; transition: var(--transition); }
+        .lang-btn.active { background: var(--gradient-secondary); color: white; }
+        .theme-toggle { background-color: var(--bg-secondary); border: 1px solid var(--border-color); color: var(--text-primary); font-size: 1.1rem; cursor: pointer; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; transition: var(--transition); }
+        .theme-toggle:hover { background-color: var(--primary-color); color: white; border-color: var(--primary-color); }
+        .mobile-menu-btn { display: none; background: var(--bg-secondary); border: 1px solid var(--border-color); color: var(--text-primary); font-size: 1.3rem; cursor: pointer; width: 40px; height: 40px; border-radius: 12px; align-items: center; justify-content: center; }
+        
+        .dashboard { padding: 30px 0; }
+        .student-card { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 20px; padding: 20px; margin-bottom: 25px; display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+        .student-avatar i { font-size: 60px; color: var(--primary-color); background: var(--bg-secondary); padding: 15px; border-radius: 50%; }
+        .student-details h2 { margin-bottom: 8px; color: var(--primary-color); }
+        .student-details p { margin: 5px 0; color: var(--text-secondary); }
+        
+        .scanner-container { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 16px; padding: 24px; text-align: center; margin-bottom: 24px; }
+        #reader { width: 100%; max-width: 500px; margin: 0 auto; border-radius: 16px; overflow: hidden; }
+        .scanner-preview { width: 100%; max-width: 500px; height: 400px; margin: 0 auto 20px; background: var(--bg-secondary); border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; border: 2px dashed var(--border-color); }
+        .scanner-preview i { font-size: 80px; color: var(--primary-color); opacity: 0.4; }
+        .scanner-preview p { margin-top: 16px; color: var(--text-secondary); }
+        .scanner-controls { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin: 20px 0; }
+        .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 24px; border-radius: 40px; font-weight: 600; font-size: 0.95rem; cursor: pointer; transition: var(--transition); border: none; font-family: inherit; }
+        .btn-primary { background: var(--gradient-secondary); color: white; box-shadow: var(--shadow-primary); }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 15px 30px rgba(79, 70, 229, 0.4); }
+        .btn-outline { background: transparent; color: var(--primary-color); border: 2px solid var(--primary-color); }
+        .btn-outline:hover { background: var(--primary-color); color: white; transform: translateY(-2px); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+        .manual-input { margin-top: 20px; padding: 20px; background: var(--bg-secondary); border-radius: 16px; }
+        .manual-input-group { display: flex; gap: 10px; margin-top: 12px; }
+        .manual-input-group input { flex: 1; padding: 12px; border: 1px solid var(--border-color); border-radius: 12px; background: var(--bg-primary); color: var(--text-primary); font-size: 16px; }
+        
+        .recent-scans { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 20px; padding: 24px; margin-top: 25px; }
+        .recent-scans h3 { margin-bottom: 16px; }
+        .scans-list { display: flex; flex-direction: column; gap: 12px; }
+        .scan-item { display: flex; align-items: center; gap: 16px; padding: 12px; border-bottom: 1px solid var(--border-color); }
+        .scan-item:last-child { border-bottom: none; }
+        .scan-icon { width: 40px; height: 40px; background: var(--bg-secondary); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--secondary-color); }
+        .scan-details { flex: 1; }
+        .scan-room { font-weight: 600; }
+        .scan-subject { font-size: 0.85rem; color: var(--text-secondary); }
+        .scan-teacher { font-size: 0.75rem; color: var(--text-muted); display: flex; align-items: center; gap: 4px; }
+        .scan-distance { font-size: 0.7rem; color: var(--primary-color); margin-top: 4px; }
+        .scan-time { text-align: right; }
+        .scan-date { font-size: 0.85rem; font-weight: 500; }
+        .scan-clock { font-size: 0.75rem; color: var(--text-secondary); }
+        .empty-state { text-align: center; padding: 40px; color: var(--text-secondary); }
+        .empty-state i { font-size: 48px; margin-bottom: 16px; opacity: 0.4; }
+        
+        .schedule-section { margin-bottom: 25px; display: none; }
+        .schedule-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .btn-close-schedule { background: var(--bg-secondary); border: none; width: 40px; height: 40px; border-radius: 50%; cursor: pointer; color: var(--text-primary); }
+        .schedule-table-container { overflow-x: auto; }
+        .schedule-table { width: 100%; border-collapse: collapse; background: var(--card-bg); border-radius: 16px; }
+        .schedule-table th { background: var(--primary-color); color: white; padding: 12px; }
+        .schedule-table td { border: 1px solid var(--border-color); padding: 10px; }
+        .time-cell { font-weight: 600; background: var(--bg-secondary); text-align: center; }
+        .lesson-cell { background: rgba(79,70,229,0.1); }
+        .lesson-name { font-weight: 600; color: var(--primary-color); }
+        .empty-cell { color: var(--text-muted); text-align: center; }
+        
+        .message-container { position: fixed; top: 80px; left: 50%; transform: translateX(-50%); z-index: 1200; width: 90%; max-width: 400px; display: none; animation: slideDown 0.3s ease; }
+        @keyframes slideDown { from { opacity: 0; transform: translateX(-50%) translateY(-20px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+        .message { padding: 14px 20px; border-radius: 12px; color: white; font-weight: 500; text-align: center; box-shadow: 0 10px 20px rgba(0,0,0,0.2); display: flex; align-items: center; justify-content: center; gap: 10px; }
+        .message.success { background: linear-gradient(135deg, #10b981, #059669); }
+        .message.error { background: linear-gradient(135deg, #ef4444, #dc2626); }
+        .message.info { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+        @keyframes fadeOut { from { opacity: 1; transform: translateX(-50%) scale(1); } to { opacity: 0; transform: translateX(-50%) scale(0.9); } }
+        .fade-out { animation: fadeOut 0.3s forwards; }
+        
+        .location-status { background: var(--bg-secondary); border-radius: 12px; padding: 10px 15px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+        .location-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 8px; }
+        .location-dot.green { background: #10b981; box-shadow: 0 0 5px #10b981; }
+        .location-dot.red { background: #ef4444; box-shadow: 0 0 5px #ef4444; }
+        .location-dot.yellow { background: #f59e0b; box-shadow: 0 0 5px #f59e0b; }
+        .location-text { font-size: 0.85rem; color: var(--text-secondary); }
+        .check-location-btn { background: var(--primary-color); color: white; border: none; padding: 8px 16px; border-radius: 30px; font-size: 0.8rem; cursor: pointer; transition: var(--transition); }
+        .check-location-btn:hover { transform: translateY(-2px); }
+        
+        @media (max-width: 768px) {
+            :root { --header-height: 60px; }
+            .container { padding: 0 16px; }
+            .logo span { display: none; }
+            .nav-menu { position: fixed; top: var(--header-height); left: -100%; width: 100%; background: var(--card-bg); flex-direction: column; padding: 20px; transition: left 0.3s; z-index: 999; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
+            .nav-menu.active { left: 0; }
+            .nav-menu a { width: 100%; padding: 12px 16px; justify-content: center; }
+            .mobile-menu-btn { display: flex; align-items: center; justify-content: center; }
+            .student-card { flex-direction: column; text-align: center; }
+            .manual-input-group { flex-direction: column; }
+            .scanner-controls { flex-direction: column; }
+            .scanner-controls .btn { width: 100%; }
+            .location-status { flex-direction: column; text-align: center; }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <div class="nav-content">
+                <a href="../index.html" class="logo">
+                    <div class="logo-icon"><i class="fas fa-qrcode"></i></div>
+                    <span>QR Attendance</span>
+                </a>
+                <div class="nav-menu" id="navMenu">
+                    <a href="../index.html" id="navHome"><i class="fas fa-home"></i><span>Басты</span></a>
+                    <a href="#" id="navScanner" class="active"><i class="fas fa-qrcode"></i><span>Сканер</span></a>
+                    <a href="#" id="navSchedule"><i class="fas fa-calendar-alt"></i><span>Кесте</span></a>
+                    <a href="#" id="navProfile"><i class="fas fa-user"></i><span>Профиль</span></a>
+                    <a href="#" id="logoutBtn"><i class="fas fa-sign-out-alt"></i><span>Шығу</span></a>
+                </div>
+                <div class="nav-right">
+                    <div class="language-selector">
+                        <button class="lang-btn" data-lang="kk">ҚАЗ</button>
+                        <button class="lang-btn" data-lang="ru">РУС</button>
+                        <button class="lang-btn" data-lang="en">ENG</button>
+                    </div>
+                    <button class="theme-toggle" id="themeToggleBtn"><i class="fas fa-moon"></i></button>
+                    <button class="mobile-menu-btn" id="mobileMenuBtn"><i class="fas fa-bars"></i></button>
+                </div>
+            </div>
+        </div>
+    </nav>
+    
+    <div class="message-container" id="messageContainer">
+        <div class="message" id="message"></div>
+    </div>
+    
+    <section class="dashboard">
+        <div class="container">
+            <div class="student-info" id="studentInfo"></div>
+            
+            <div class="location-status" id="locationStatus">
+                <div>
+                    <span class="location-dot yellow" id="locationDot"></span>
+                    <span class="location-text" id="locationText">Геолокация тексерілмеді</span>
+                </div>
+                <button class="check-location-btn" id="checkLocationBtn"><i class="fas fa-map-marker-alt"></i> <span id="checkLocationText">Орналасқан жерімді тексеру</span></button>
+            </div>
+            
+            <div class="scanner-container" id="scannerSection">
+                <h2 id="scanTitle">📱 QR кодты сканерлеу</h2>
+                <p id="scanInstruction">Сабаққа қатысу үшін камераны пайдаланыңыз</p>
+                
+                <div id="reader"></div>
+                <div id="reader-placeholder" style="text-align: center; padding: 40px; background: var(--bg-secondary); border-radius: 16px; margin: 10px 0;">
+                    <i class="fas fa-camera" style="font-size: 48px; opacity: 0.5;"></i>
+                    <p>Камераны ашу үшін төмендегі батырманы басыңыз</p>
+                </div>
+                
+                <div class="scanner-controls">
+                    <button class="btn btn-primary" id="startCameraBtn">
+                        <i class="fas fa-camera"></i> <span id="startCameraText">Камераны ашу</span>
+                    </button>
+                    <button class="btn btn-outline" id="stopCameraBtn" disabled>
+                        <i class="fas fa-stop"></i> <span id="stopCameraText">Тоқтату</span>
+                    </button>
+                </div>
+                
+                <div class="manual-input">
+                    <p id="manualText">Немесе QR кодты қолмен енгізіңіз:</p>
+                    <div class="manual-input-group">
+                        <input type="text" id="manualQR" placeholder="ROOM_903_2026" autocomplete="off">
+                        <button class="btn btn-outline" id="manualScanBtn">
+                            <i class="fas fa-check"></i> <span id="checkText">Тексеру</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="schedule-section" id="scheduleSection">
+                <div class="schedule-header">
+                    <h2><i class="fas fa-calendar-week"></i> <span id="scheduleTitle">Сабақ кестесі</span></h2>
+                    <button class="btn-close-schedule" id="closeScheduleBtn">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div class="schedule-table-container" id="scheduleTable"></div>
+            </div>
+            
+            <div class="recent-scans">
+                <h3><i class="fas fa-history"></i> <span id="historyTitle">Соңғы қатысулар</span></h3>
+                <div id="recentScansList" class="scans-list"></div>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        // ==================== ТІЛ АУДАРУ ====================
+        const translations = {
+            kk: {
+                navHome: 'Басты', navScanner: 'Сканер', navSchedule: 'Кесте', navProfile: 'Профиль', navLogout: 'Шығу',
+                scanTitle: '📱 QR кодты сканерлеу', scanInstruction: 'Сабаққа қатысу үшін камераны пайдаланыңыз',
+                startCameraText: 'Камераны ашу', stopCameraText: 'Тоқтату', manualText: 'Немесе QR кодты қолмен енгізіңіз:',
+                checkText: 'Тексеру', scheduleTitle: 'Сабақ кестесі', historyTitle: 'Соңғы қатысулар',
+                welcome: 'Қош келдіңіз',
+                cameraSuccess: 'Камера қосылды. QR кодты бағыттаңыз',
+                cameraError: 'Камераны ашу мүмкін емес', cameraDenied: 'Камераға рұқсат жоқ',
+                qrInvalid: 'Жарамсыз QR код', alreadyScanned: 'Сіз бүгін бұл сабаққа тіркелгенсіз',
+                scanSuccess: 'Қатысу тіркелді', qrEmpty: 'QR кодты енгізіңіз', noHistory: 'Әзірге қатысулар жоқ',
+                locationChecking: 'Орналасқан жер тексерілуде...', locationAllowed: 'Орналасқан жер рұқсат етілді',
+                locationDenied: 'Орналасқан жерге рұқсат жоқ', locationError: 'Орналасқан жер анықталмады',
+                checkLocation: 'Орналасқан жерімді тексеру', locationNotChecked: 'Геолокация тексерілмеді',
+                locationFar: 'Сіз аудиториядан тым алыссыз', locationClose: 'Сіз аудиторияға жақынсыз'
+            },
+            ru: {
+                navHome: 'Главная', navScanner: 'Сканер', navSchedule: 'Расписание', navProfile: 'Профиль', navLogout: 'Выйти',
+                scanTitle: '📱 Сканирование QR кода', scanInstruction: 'Используйте камеру для отметки посещения',
+                startCameraText: 'Открыть камеру', stopCameraText: 'Остановить', manualText: 'Или введите QR код вручную:',
+                checkText: 'Проверить', scheduleTitle: 'Расписание занятий', historyTitle: 'История посещений',
+                welcome: 'Добро пожаловать',
+                cameraSuccess: 'Камера включена. Наведите на QR код',
+                cameraError: 'Не удается открыть камеру', cameraDenied: 'Нет доступа к камере',
+                qrInvalid: 'Неверный QR код', alreadyScanned: 'Вы уже отметились на этом занятии',
+                scanSuccess: 'Посещение отмечено', qrEmpty: 'Введите QR код', noHistory: 'Пока нет посещений',
+                locationChecking: 'Проверка местоположения...', locationAllowed: 'Местоположение разрешено',
+                locationDenied: 'Доступ к геолокации запрещен', locationError: 'Местоположение не определено',
+                checkLocation: 'Проверить мое местоположение', locationNotChecked: 'Геолокация не проверена',
+                locationFar: 'Вы слишком далеко от аудитории', locationClose: 'Вы рядом с аудиторией'
+            },
+            en: {
+                navHome: 'Home', navScanner: 'Scanner', navSchedule: 'Schedule', navProfile: 'Profile', navLogout: 'Logout',
+                scanTitle: '📱 Scan QR Code', scanInstruction: 'Use camera to mark attendance',
+                startCameraText: 'Open Camera', stopCameraText: 'Stop', manualText: 'Or enter QR code manually:',
+                checkText: 'Check', scheduleTitle: 'Class Schedule', historyTitle: 'Recent Attendances',
+                welcome: 'Welcome',
+                cameraSuccess: 'Camera started. Point at QR code',
+                cameraError: 'Cannot open camera', cameraDenied: 'Camera permission denied',
+                qrInvalid: 'Invalid QR code', alreadyScanned: 'Already marked for this class',
+                scanSuccess: 'Attendance marked', qrEmpty: 'Enter QR code', noHistory: 'No attendance records',
+                locationChecking: 'Checking location...', locationAllowed: 'Location allowed',
+                locationDenied: 'Location denied', locationError: 'Location not found',
+                checkLocation: 'Check my location', locationNotChecked: 'Location not checked',
+                locationFar: 'You are too far from classroom', locationClose: 'You are close to classroom'
+            }
+        };
+
+        let currentUser = null;
+        let html5QrCode = null;
+        let isScanning = false;
+        let currentLocation = null;
+        let hasLocationPermission = false;
+        
+        // Attendance records
+        let attendanceRecords = [];
+
+        function t(key) { 
+            const lang = localStorage.getItem('language') || 'kk';
+            return translations[lang][key] || key;
+        }
+
+        function updateUILanguage() {
+            const lang = localStorage.getItem('language') || 'kk';
+            document.getElementById('navHome').innerHTML = '<i class="fas fa-home"></i><span>' + t('navHome') + '</span>';
+            document.getElementById('navScanner').innerHTML = '<i class="fas fa-qrcode"></i><span>' + t('navScanner') + '</span>';
+            document.getElementById('navSchedule').innerHTML = '<i class="fas fa-calendar-alt"></i><span>' + t('navSchedule') + '</span>';
+            document.getElementById('navProfile').innerHTML = '<i class="fas fa-user"></i><span>' + t('navProfile') + '</span>';
+            document.getElementById('logoutBtn').innerHTML = '<i class="fas fa-sign-out-alt"></i><span>' + t('navLogout') + '</span>';
+            document.getElementById('scanTitle').textContent = t('scanTitle');
+            document.getElementById('scanInstruction').textContent = t('scanInstruction');
+            document.getElementById('startCameraText').textContent = t('startCameraText');
+            document.getElementById('stopCameraText').textContent = t('stopCameraText');
+            document.getElementById('manualText').textContent = t('manualText');
+            document.getElementById('checkText').textContent = t('checkText');
+            document.getElementById('scheduleTitle').textContent = t('scheduleTitle');
+            document.getElementById('historyTitle').textContent = t('historyTitle');
+            document.getElementById('checkLocationText').textContent = t('checkLocation');
+            updateLocationDisplay();
+            
+            if (currentUser) {
+                document.getElementById('studentInfo').innerHTML = `
+                    <div class="student-card">
+                        <div class="student-avatar"><i class="fas fa-user-graduate"></i></div>
+                        <div class="student-details">
+                            <h2>${t('welcome')}, ${currentUser.name}!</h2>
+                            <p><i class="fas fa-graduation-cap"></i> ${currentUser.course || '3'}-курс | Топ ${currentUser.group || '301'}</p>
+                            <p><i class="fas fa-envelope"></i> ${currentUser.email}</p>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        function updateLocationDisplay() {
+            const dot = document.getElementById('locationDot');
+            const text = document.getElementById('locationText');
+            
+            if (hasLocationPermission && currentLocation) {
+                dot.className = 'location-dot green';
+                text.textContent = t('locationAllowed') + ` (~${Math.round(currentLocation.accuracy)}м)`;
+            } else if (hasLocationPermission && !currentLocation) {
+                dot.className = 'location-dot yellow';
+                text.textContent = t('locationChecking');
+            } else if (!hasLocationPermission && currentLocation === null) {
+                dot.className = 'location-dot yellow';
+                text.textContent = t('locationNotChecked');
+            } else {
+                dot.className = 'location-dot red';
+                text.textContent = t('locationDenied');
+            }
+        }
+
+        function showMessage(text, type) {
+            const container = document.getElementById('messageContainer');
+            const message = document.getElementById('message');
+            message.innerHTML = `<i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'}"></i> ${text}`;
+            message.className = 'message ' + type;
+            container.style.display = 'block';
+            setTimeout(() => {
+                message.classList.add('fade-out');
+                setTimeout(() => { 
+                    container.style.display = 'none'; 
+                    message.classList.remove('fade-out'); 
+                }, 300);
+            }, 3000);
+        }
+
+        // ==================== ГЕОЛОКАЦИЯ ====================
+        function checkLocation() {
+            if (!navigator.geolocation) {
+                hasLocationPermission = false;
+                currentLocation = null;
+                updateLocationDisplay();
+                showMessage(t('locationError'), 'error');
+                return;
+            }
+            
+            showMessage(t('locationChecking'), 'info');
+            document.getElementById('locationText').textContent = t('locationChecking');
+            document.getElementById('locationDot').className = 'location-dot yellow';
+            
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    currentLocation = {
+                        latitude: position.coords.latitude,
+                        longitude: position.coords.longitude,
+                        accuracy: position.coords.accuracy
+                    };
+                    hasLocationPermission = true;
+                    updateLocationDisplay();
+                    showMessage(t('locationAllowed'), 'success');
+                    console.log('📍 Location:', currentLocation);
+                },
+                (error) => {
+                    console.log('Location error:', error);
+                    hasLocationPermission = false;
+                    currentLocation = null;
+                    updateLocationDisplay();
+                    let errorMsg = t('locationError');
+                    if (error.code === 1) errorMsg = t('locationDenied');
+                    showMessage(errorMsg, 'error');
+                },
+                { enableHighAccuracy: true, timeout: 10000 }
+            );
+        }
+
+        // ==================== ҚАШЫҚТЫҚТЫ ЕСЕПТЕУ ====================
+        function calculateDistance(lat1, lon1, lat2, lon2) {
+            const R = 6371e3; // метрмен
+            const φ1 = lat1 * Math.PI/180;
+            const φ2 = lat2 * Math.PI/180;
+            const Δφ = (lat2-lat1) * Math.PI/180;
+            const Δλ = (lon2-lon1) * Math.PI/180;
+            
+            const a = Math.sin(Δφ/2) * Math.sin(Δφ/2) +
+                      Math.cos(φ1) * Math.cos(φ2) *
+                      Math.sin(Δλ/2) * Math.sin(Δλ/2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+            return R * c;
+        }
+
+// ==================== QR КОДТЫ ӨҢДЕУ (ТҮЗЕТІЛГЕН) ====================
+async function handleQRCode(qrCode) {
+    console.log('QR Code detected:', qrCode);
+    
+    // 1. Егер main.js жүктелмесе, локальды кабинеттер тізімін пайдалану
+    let room = null;
+    
+    // Алдымен window.classroomsDB арқылы іздеу
+    if (typeof window.classroomsDB !== 'undefined' && window.classroomsDB.findRoomByQR) {
+        room = window.classroomsDB.findRoomByQR(qrCode);
+        console.log('Searching in classroomsDB:', room);
+    }
+    
+    // 2. Егер табылмаса, локальды демо кабинеттерден іздеу
+    if (!room) {
+        const localRooms = [
+            { id: 903, name: "Кабинет 903", qrCode: "ROOM_903_2026", subject: "Микроконтроллерлеу", teacher: "Ізбасар Р.Б.", latitude: 43.224388, longitude: 76.845870 },
+            { id: 904, name: "Кабинет 904", qrCode: "ROOM_904_2026", subject: "Мобильді қосымша әзірлеу", teacher: "Сыдыкова А.Е.", latitude: 43.224388, longitude: 76.845870 },
+            { id: 905, name: "Кабинет 905", qrCode: "ROOM_905_2026", subject: "Web-бағдарламалау", teacher: "Смаилова А.М.", latitude: 43.224388, longitude: 76.845870 },
+            { id: 906, name: "Кабинет 906", qrCode: "ROOM_906_2026", subject: "Ақпаратты қорғау жүйелері", teacher: "Ізбасар Р.Б.", latitude: 43.224388, longitude: 76.845870 }
+        ];
+        room = localRooms.find(r => r.qrCode === qrCode);
+        if (room) console.log('Found in localRooms:', room);
+    }
+    
+    // 3. QR кодты әртүрлі форматтарда тексеру (мысалы, ROOM_903, 903, ROOM_903_2026)
+    if (!room && qrCode) {
+        // Тек санды алу (кабинет нөмірін іздеу)
+        const numbers = qrCode.match(/\d+/g);
+        if (numbers) {
+            const roomNumber = parseInt(numbers[0]);
+            const localRoomsById = [
+                { id: 903, name: "Кабинет 903", qrCode: "ROOM_903_2026", subject: "Микроконтроллерлеу", teacher: "Ізбасар Р.Б.", latitude: 43.224388, longitude: 76.845870 },
+                { id: 904, name: "Кабинет 904", qrCode: "ROOM_904_2026", subject: "Мобильді қосымша әзірлеу", teacher: "Сыдыкова А.Е.", latitude: 43.224388, longitude: 76.845870 },
+                { id: 905, name: "Кабинет 905", qrCode: "ROOM_905_2026", subject: "Web-бағдарламалау", teacher: "Смаилова А.М.", latitude: 43.224388, longitude: 76.845870 },
+                { id: 906, name: "Кабинет 906", qrCode: "ROOM_906_2026", subject: "Ақпаратты қорғау жүйелері", teacher: "Ізбасар Р.Б.", latitude: 43.224388, longitude: 76.845870 }
+            ];
+            room = localRoomsById.find(r => r.id === roomNumber);
+            if (room) console.log('Found by ID:', room);
+        }
+    }
+    
+    if (!room) { 
+        showMessage(`${t('qrInvalid')} (${qrCode})`, 'error'); 
+        return; 
+    }
+    
+    if (!hasLocationPermission || !currentLocation) {
+        showMessage(t('locationNotChecked') + '. ' + t('checkLocation'), 'error');
+        return;
+    }
+    
+    // Кабинеттің координаттарын алу (бар болса, әйтпесе әдепкі координаттар)
+    const roomLat = room.latitude || 43.224388;
+    const roomLng = room.longitude || 76.845870;
+    
+    const distance = calculateDistance(
+        currentLocation.latitude, currentLocation.longitude,
+        roomLat, roomLng
+    );
+    
+    const MAX_DISTANCE = 500; // Қашықтықты 500 метрге дейін арттыру (тест үшін)
+    
+    if (distance > MAX_DISTANCE) {
+        showMessage(`${t('locationFar')} (${Math.round(distance)} м)`, 'error');
+        return;
+    }
+    
+    const today = new Date().toLocaleDateString('kk-KZ');
+    
+    // Бүгінгі қатысуды тексеру
+    let alreadyScanned = false;
+    if (typeof window.attendanceDB !== 'undefined') {
+        const records = window.attendanceDB.getAllRecords();
+        alreadyScanned = records.some(r => r.studentId === currentUser.id && r.roomId === room.id && r.date === today);
+    } else {
+        // Егер attendanceDB жоқ болса, локальды attendanceRecords-ті тексеру
+        alreadyScanned = attendanceRecords.some(r => r.studentId === currentUser.id && r.roomId === room.id && r.date === today);
+    }
+    
+    if (alreadyScanned) { 
+        showMessage(t('alreadyScanned'), 'error'); 
+        return; 
+    }
+    
+    const now = new Date();
+    const record = {
+        id: Date.now(),
+        studentId: currentUser.id,
+        studentName: currentUser.name,
+        room: room.name,
+        roomId: room.id,
+        subject: room.subject,
+        teacher: room.teacher,
+        group: currentUser.group,
+        date: today,
+        time: now.toLocaleTimeString('kk-KZ', { hour: '2-digit', minute: '2-digit' }),
+        distance: Math.round(distance),
+        timestamp: now.getTime()
+    };
+    
+    // Орталық деректер қорына сақтау
+    if (typeof window.attendanceDB !== 'undefined' && window.attendanceDB.addRecord) {
+        window.attendanceDB.addRecord(record);
+    } else {
+        // Локальды массивке сақтау
+        attendanceRecords.unshift(record);
+        localStorage.setItem('attendanceRecords', JSON.stringify(attendanceRecords));
+    }
+    
+    loadRecentScans();
+    showMessage(`${t('scanSuccess')}: ${room.name} (${Math.round(distance)} м)`, 'success');
+}
+        // ==================== КАМЕРА ====================
+        async function startCamera() {
+            if (isScanning) {
+                showMessage('Камера қазірдің өзінде жұмыс істеп тұр', 'info');
+                return;
+            }
+            
+            // Placeholder-ды жасыру
+            const placeholder = document.getElementById('reader-placeholder');
+            const readerDiv = document.getElementById('reader');
+            
+            if (placeholder) placeholder.style.display = 'none';
+            readerDiv.style.display = 'block';
+            
+            try {
+                html5QrCode = new Html5Qrcode("reader");
+                const config = { 
+                    fps: 10, 
+                    qrbox: { width: 250, height: 250 },
+                    aspectRatio: 1.0
+                };
+                
+                await html5QrCode.start(
+                    { facingMode: "environment" },
+                    config,
+                    (decodedText) => {
+                        console.log('✅ QR Code scanned:', decodedText);
+                        stopCamera();
+                        handleQRCode(decodedText);
+                    },
+                    (errorMessage) => {
+                        // Тек қателерді логтау, бірақ үнсіз
+                        if (errorMessage && !errorMessage.includes('No MultiFormat Readers')) {
+                            console.log('Scan error:', errorMessage);
+                        }
+                    }
+                );
+                
+                isScanning = true;
+                document.getElementById('startCameraBtn').disabled = true;
+                document.getElementById('stopCameraBtn').disabled = false;
+                showMessage(t('cameraSuccess'), 'success');
+                
+            } catch (err) {
+                console.error('Camera error:', err);
+                let errorMsg = t('cameraError');
+                if (err.name === 'NotAllowedError') errorMsg = t('cameraDenied');
+                showMessage(errorMsg, 'error');
+                stopCamera();
+                
+                // Placeholder-ды қайта көрсету
+                if (placeholder) placeholder.style.display = 'block';
+                readerDiv.style.display = 'none';
+            }
+        }
+
+        function stopCamera() {
+            if (html5QrCode && isScanning) {
+                html5QrCode.stop().then(() => {
+                    html5QrCode = null;
+                    isScanning = false;
+                    document.getElementById('startCameraBtn').disabled = false;
+                    document.getElementById('stopCameraBtn').disabled = true;
+                    console.log('Camera stopped');
+                    
+                    // Placeholder-ды қайта көрсету
+                    const placeholder = document.getElementById('reader-placeholder');
+                    const readerDiv = document.getElementById('reader');
+                    if (placeholder) placeholder.style.display = 'block';
+                    if (readerDiv) readerDiv.style.display = 'none';
+                }).catch(err => {
+                    console.log('Stop error:', err);
+                    isScanning = false;
+                    document.getElementById('startCameraBtn').disabled = false;
+                    document.getElementById('stopCameraBtn').disabled = true;
+                });
+            } else {
+                isScanning = false;
+                document.getElementById('startCameraBtn').disabled = false;
+                document.getElementById('stopCameraBtn').disabled = true;
+            }
+        }
+
+        function manualScan() {
+            const qrCode = document.getElementById('manualQR').value.trim().toUpperCase();
+            if (!qrCode) { 
+                showMessage(t('qrEmpty'), 'error'); 
+                return; 
+            }
+            handleQRCode(qrCode);
+            document.getElementById('manualQR').value = '';
+        }
+
+        // ==================== ҚАТЫСУ ТАРИХЫ ====================
+        function loadRecentScans() {
+            const container = document.getElementById('recentScansList');
+            // Жүктеу
+            const saved = localStorage.getItem('attendanceRecords');
+            if (saved) {
+                attendanceRecords = JSON.parse(saved);
+            }
+            
+            const userScans = attendanceRecords.filter(r => r.studentId === currentUser.id).slice(0, 10);
+            
+            if (userScans.length === 0) {
+                container.innerHTML = `<div class="empty-state"><i class="fas fa-camera"></i><p>${t('noHistory')}</p></div>`;
+                return;
+            }
+            
+            container.innerHTML = userScans.map(scan => `
+                <div class="scan-item">
+                    <div class="scan-icon"><i class="fas fa-check-circle"></i></div>
+                    <div class="scan-details">
+                        <div class="scan-room">${scan.room || 'Аудитория'}</div>
+                        <div class="scan-subject">${scan.subject || 'Сабақ'}</div>
+                        <div class="scan-teacher"><i class="fas fa-user"></i> ${scan.teacher || 'Мұғалім'}</div>
+                        ${scan.distance ? `<div class="scan-distance"><i class="fas fa-map-marker-alt"></i> ${scan.distance} м</div>` : ''}
+                    </div>
+                    <div class="scan-time">
+                        <div class="scan-date">${scan.date}</div>
+                        <div class="scan-clock">${scan.time}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // ==================== КЕСТЕ ====================
+        function loadSchedule() {
+            const scheduleTable = document.getElementById('scheduleTable');
+            if (!scheduleTable) return;
+            
+            const scheduleData = {
+                days: ['Дүйсенбі', 'Сейсенбі', 'Сәрсенбі', 'Бейсенбі', 'Жұма'],
+                times: ['08:00-09:20', '09:30-10:50', '11:00-12:20', '12:50-14:10', '14:20-15:40', '15:50-17:10', '17:20-18:40'],
+                lessons: {
+                    'Дүйсенбі': ['Web бағдарламау (905)', 'Микроконтроллерлеу (903)', 'Мобильді қосымша (904)', 'Бұлтты есептеу (906)', '-', '-', '-'],
+                    'Сейсенбі': ['Микроконтроллерлеу (903)', 'Web бағдарламау (905)', 'Мобильді қосымша (904)', '-', 'Бұлтты есептеу (906)', '-', '-'],
+                    'Сәрсенбі': ['Мобильді қосымша (904)', 'Микроконтроллерлеу (903)', '-', 'Web бағдарламау (905)', '-', 'Бұлтты есептеу (906)', '-'],
+                    'Бейсенбі': ['Web бағдарламау (905)', '-', 'Микроконтроллерлеу (903)', 'Мобильді қосымша (904)', '-', '-', 'Бұлтты есептеу (906)'],
+                    'Жұма': ['-', 'Web бағдарламау (905)', 'Микроконтроллерлеу (903)', 'Бұлтты есептеу (906)', 'Мобильді қосымша (904)', '-', '-']
+                }
+            };
+            
+            let html = '<div class="schedule-scroll"><table class="schedule-table">';
+            html += '<thead><tr><th>Уақыт</th>';
+            scheduleData.days.forEach(day => { html += `<th>${day}</th>`; });
+            html += '</tr></thead><tbody>';
+            
+            scheduleData.times.forEach((time, idx) => {
+                html += `<tr><td class="time-cell">${time}</td>`;
+                scheduleData.days.forEach(day => {
+                    const lesson = scheduleData.lessons[day][idx];
+                    html += `<td class="${lesson !== '-' ? 'lesson-cell' : 'empty-cell'}">${lesson !== '-' ? `<div class="lesson-name">${lesson}</div>` : '-'}</td>`;
+                });
+                html += '</tr>';
+            });
+            
+            html += '</tbody></table></div>';
+            scheduleTable.innerHTML = html;
+        }
+
+        function showScanner() {
+            const scannerSection = document.getElementById('scannerSection');
+            const scheduleSection = document.getElementById('scheduleSection');
+            if (scannerSection) scannerSection.style.display = 'block';
+            if (scheduleSection) scheduleSection.style.display = 'none';
+            document.querySelectorAll('.nav-menu a').forEach(a => a.classList.remove('active'));
+            const scannerLink = document.getElementById('navScanner');
+            if (scannerLink) scannerLink.classList.add('active');
+        }
+
+        function showSchedule() {
+            stopCamera();
+            const scannerSection = document.getElementById('scannerSection');
+            const scheduleSection = document.getElementById('scheduleSection');
+            if (scannerSection) scannerSection.style.display = 'none';
+            if (scheduleSection) scheduleSection.style.display = 'block';
+            document.querySelectorAll('.nav-menu a').forEach(a => a.classList.remove('active'));
+            const scheduleLink = document.getElementById('navSchedule');
+            if (scheduleLink) scheduleLink.classList.add('active');
+            loadSchedule();
+        }
+
+        function showProfile() {
+            // Профиль бетіне өту
+            window.location.href = 'profile.html';
+        }
+
+        function initTheme() {
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+            const themeBtn = document.getElementById('themeToggleBtn');
+            if (themeBtn) {
+                const icon = themeBtn.querySelector('i');
+                if (icon) icon.className = savedTheme === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+                themeBtn.addEventListener('click', () => {
+                    const current = document.documentElement.getAttribute('data-theme');
+                    const newTheme = current === 'light' ? 'dark' : 'light';
+                    document.documentElement.setAttribute('data-theme', newTheme);
+                    localStorage.setItem('theme', newTheme);
+                    const newIcon = themeBtn.querySelector('i');
+                    if (newIcon) newIcon.className = newTheme === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+                });
+            }
+        }
+
+        function initMobileMenu() {
+            const mobileBtn = document.getElementById('mobileMenuBtn');
+            const navMenu = document.getElementById('navMenu');
+            if (mobileBtn && navMenu) {
+                mobileBtn.addEventListener('click', () => navMenu.classList.toggle('active'));
+            }
+        }
+
+        function initLanguage() {
+            const savedLang = localStorage.getItem('language') || 'kk';
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                if (btn.dataset.lang === savedLang) btn.classList.add('active');
+                btn.addEventListener('click', () => {
+                    const lang = btn.dataset.lang;
+                    localStorage.setItem('language', lang);
+                    document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    updateUILanguage();
+                    loadRecentScans();
+                });
+            });
+            updateUILanguage();
+        }
+
+        function logout() {
+            stopCamera();
+            sessionStorage.removeItem('currentUser');
+            window.location.href = '../index.html';
+        }
+
+        // ==================== БАСТАПҚЫЛЫҚ ====================
+        document.addEventListener('DOMContentLoaded', function() {
+            // Пайдаланушыны тексеру
+            currentUser = JSON.parse(sessionStorage.getItem('currentUser'));
+            if (!currentUser || currentUser.type !== 'student') {
+                window.location.href = 'login.html';
+                return;
+            }
+            
+            // Жазбаларды жүктеу
+            const saved = localStorage.getItem('attendanceRecords');
+            if (saved) {
+                attendanceRecords = JSON.parse(saved);
+            }
+            
+            initTheme();
+            initMobileMenu();
+            initLanguage();
+            loadRecentScans();
+            loadSchedule();
+            
+            // Кестені бастапқыда жасыру
+            document.getElementById('scheduleSection').style.display = 'none';
+            
+            // Event listeners
+            document.getElementById('checkLocationBtn').addEventListener('click', checkLocation);
+            document.getElementById('startCameraBtn').addEventListener('click', startCamera);
+            document.getElementById('stopCameraBtn').addEventListener('click', stopCamera);
+            document.getElementById('manualScanBtn').addEventListener('click', manualScan);
+            document.getElementById('manualQR').addEventListener('keypress', (e) => { if (e.key === 'Enter') manualScan(); });
+            document.getElementById('navSchedule').addEventListener('click', (e) => { e.preventDefault(); showSchedule(); });
+            document.getElementById('navScanner').addEventListener('click', (e) => { e.preventDefault(); showScanner(); });
+            document.getElementById('navProfile').addEventListener('click', (e) => { e.preventDefault(); showProfile(); });
+            document.getElementById('closeScheduleBtn').addEventListener('click', showScanner);
+            document.getElementById('logoutBtn').addEventListener('click', (e) => { e.preventDefault(); logout(); });
+            
+            // Камера div-ын бастапқыда жасыру
+            const readerDiv = document.getElementById('reader');
+            if (readerDiv) readerDiv.style.display = 'none';
+            
+            // Автоматты түрде геолокацияны сұрау
+            setTimeout(() => { checkLocation(); }, 500);
+        });
+    </script>
+</body>
+</html>
